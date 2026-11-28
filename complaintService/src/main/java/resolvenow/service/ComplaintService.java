@@ -13,4 +13,5 @@ public interface ComplaintService {
     ComplaintResponse escalate(Long complaintId, Long requestedByUserId);
     ComplaintResponse close(Long complaintId, Long requestedByUserId);
     ComplaintResponse getComplaintForUser(Long complaintId, Long userId);
+    ComplaintResponse reopen(Long complaintId, Long requestedByUserId, String reason);
 }

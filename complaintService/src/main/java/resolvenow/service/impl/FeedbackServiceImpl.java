@@ -5,7 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-import resolvenow.client.CancellationClient;
+import resolvenow.client.AssignmentClient;
 import resolvenow.client.NotificationClient;
 import resolvenow.client.NotificationClient.NotificationCreateRequest;
 import resolvenow.dto.FeedbackRequest;
@@ -27,7 +27,7 @@ public class FeedbackServiceImpl implements FeedbackService {
     private final ComplaintRepository complaintRepository;
     private final ComplaintFeedbackRepository feedbackRepository;
     private final NotificationClient notificationClient;
-    private final CancellationClient cancellationClient;
+    private final AssignmentClient assignmentClient;
 
     // ── Feedback submission ───────────────────────────────────────────────────
 
@@ -122,7 +122,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         log.info("Complaint #{} cancelled by user {}", complaintId, userId);
 
         // Tell assignmentService to close the active assignment for this complaint
-        cancellationClient.cancelAssignment(complaintId);
+        assignmentClient.cancelAssignment(complaintId);
 
         // Notify the user that the cancellation was successful
         notificationClient.create(new NotificationCreateRequest(

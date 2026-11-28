@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import resolvenow.controller.ComplaintController;
 import resolvenow.dto.ComplaintRequest;
 import resolvenow.dto.ComplaintResponse;
+import resolvenow.dto.ReopenRequest;
 import resolvenow.service.ComplaintService;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,6 +49,23 @@ class ComplaintControllerTest {
     void statusCallbackRequiresInternalToken() {
         assertThrows(ResponseStatusException.class,
                 () -> controller.updateStatus(1L, "ASSIGNED", "wrong"));
+        verifyNoInteractions(complaintService);
+    }
+
+    @Test
+    void customerCanReopenComplaint() {
+        ReopenRequest req = new ReopenRequest("Still broken");
+        ComplaintResponse response = ComplaintResponse.builder().complaintId(1L).status("ESCALATED").build();
+        when(complaintService.reopen(1L, 4L, "Still broken")).thenReturn(response);
+
+        assertEquals(response, controller.reopen(1L, 4L, "CUSTOMER", req).getBody());
+        verify(complaintService).reopen(1L, 4L, "Still broken");
+    }
+
+    @Test
+    void agentCannotReopenComplaint() {
+        assertThrows(ResponseStatusException.class,
+                () -> controller.reopen(1L, 4L, "AGENT", new ReopenRequest("Broken")));
         verifyNoInteractions(complaintService);
     }
 }

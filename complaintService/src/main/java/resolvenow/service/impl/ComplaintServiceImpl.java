@@ -122,6 +122,42 @@ public class ComplaintServiceImpl implements ComplaintService {
     }
 
     @Override
+    public ComplaintResponse reopen(Long complaintId, Long requestedByUserId, String reason) {
+        Complaint complaint = findOrThrow(complaintId);
+        if (!complaint.getUserId().equals(requestedByUserId)) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.FORBIDDEN, "Complaint does not belong to user");
+        }
+        if (!("RESOLVED".equals(complaint.getStatus()) || "CLOSED".equals(complaint.getStatus()))) {
+            throw new IllegalArgumentException(
+                    "Only RESOLVED or CLOSED complaints can be reopened. Current status: " + complaint.getStatus());
+        }
+
+        complaint.setStatus("ESCALATED");
+        complaint.setEscalationCount(complaint.getEscalationCount() + 1);
+        complaint.setUpdatedAt(LocalDateTime.now());
+
+        String note = (reason == null || reason.isBlank()) ? "Reopened by customer" : reason.trim();
+        if (complaint.getResolutionNotes() != null && !complaint.getResolutionNotes().isBlank()) {
+            complaint.setResolutionNotes(complaint.getResolutionNotes() + " | [REOPENED]: " + note);
+        } else {
+            complaint.setResolutionNotes("[REOPENED]: " + note);
+        }
+
+        complaintRepository.save(complaint);
+
+        // Tell assignmentService to close previous assignment and re-assign
+        escalationClient.escalate(complaintId, new EscalateRequest(requestedByUserId));
+
+        // Notify customer
+        notificationClient.create(new NotificationCreateRequest(
+                complaint.getUserId(), complaintId,
+                "Your complaint #" + complaintId + " has been reopened and escalated: " + note));
+
+        return toResponse(complaint);
+    }
+
+    @Override
     public ComplaintResponse escalate(Long complaintId, Long requestedByUserId) {
         Complaint complaint = findOrThrow(complaintId);
         if ("RESOLVED".equals(complaint.getStatus())) {

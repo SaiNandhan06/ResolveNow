@@ -1,7 +1,7 @@
 package resolvenow.controller;
 
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +11,7 @@ import resolvenow.dto.ComplaintRequest;
 import resolvenow.dto.ComplaintResponse;
 import resolvenow.dto.FeedbackRequest;
 import resolvenow.dto.FeedbackResponse;
+import resolvenow.dto.ReopenRequest;
 import resolvenow.service.ComplaintService;
 import resolvenow.service.FeedbackService;
 
@@ -18,11 +19,21 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/complaints")
-@RequiredArgsConstructor
 public class ComplaintController {
 
     private final ComplaintService complaintService;
     private final FeedbackService feedbackService;
+
+    @Autowired
+    public ComplaintController(ComplaintService complaintService, FeedbackService feedbackService) {
+        this.complaintService = complaintService;
+        this.feedbackService = feedbackService;
+    }
+
+    public ComplaintController(ComplaintService complaintService) {
+        this.complaintService = complaintService;
+        this.feedbackService = null;
+    }
 
     @Value("${internal.service.token}")
     private String internalToken;
@@ -73,6 +84,18 @@ public class ComplaintController {
             @RequestHeader("X-User-Role") String role) {
         requireRole(role, "CUSTOMER");
         return ResponseEntity.ok(complaintService.close(id, userId));
+    }
+
+    /** Customer: re-open a RESOLVED or CLOSED complaint with optional dispute reason */
+    @PostMapping("/{id}/reopen")
+    public ResponseEntity<ComplaintResponse> reopen(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role,
+            @RequestBody(required = false) ReopenRequest request) {
+        requireRole(role, "CUSTOMER");
+        String reason = (request != null) ? request.getReason() : null;
+        return ResponseEntity.ok(complaintService.reopen(id, userId, reason));
     }
 
     /**

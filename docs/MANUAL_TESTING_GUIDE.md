@@ -181,7 +181,11 @@ Content-Type: application/json
 | **Complaints** | `GET` | `/api/complaints/{id}` | Any Authenticated | `Bearer {{token}}` | Get complaint by ID (Customer can only view own) |
 | **Complaints** | `GET` | `/api/complaints/my` | `CUSTOMER` | `Bearer {{customerToken}}` | List all complaints raised by logged-in customer |
 | **Complaints** | `PUT` | `/api/complaints/{id}/escalate` | `CUSTOMER` | `Bearer {{customerToken}}` | Customer escalates an unresolved complaint |
+| **Complaints** | `POST` | `/api/complaints/{id}/reopen` | `CUSTOMER` | `Bearer {{customerToken}}` | Customer re-opens a `RESOLVED` or `CLOSED` complaint |
 | **Complaints** | `POST` | `/api/complaints/{id}/close` | `CUSTOMER` | `Bearer {{customerToken}}` | Customer closes a `RESOLVED` complaint |
+| **Complaints** | `POST` | `/api/complaints/{id}/feedback` | `CUSTOMER` | `Bearer {{customerToken}}` | Submit CSAT feedback (1–5 rating + comment) after closure |
+| **Complaints** | `GET` | `/api/complaints/{id}/feedback` | Any Authenticated | `Bearer {{token}}` | View feedback for a complaint |
+| **Complaints** | `DELETE` | `/api/complaints/{id}` | `CUSTOMER` | `Bearer {{customerToken}}` | Cancel an `OPEN` or `ASSIGNED` complaint |
 | **Complaints** | `PUT` | `/api/complaints/{id}/status` | Internal | `X-Internal-Token` | Update status (`ASSIGNED`, `IN_PROGRESS`, etc.) |
 | **Assignments**| `GET` | `/api/assignments/my` | `AGENT` | `Bearer {{agentToken}}` | View agent's active ticket queue (`ASSIGNED` / `IN_PROGRESS`) |
 | **Assignments**| `GET` | `/api/assignments/my/history` | `AGENT` | `Bearer {{agentToken}}` | View agent's resolved / escalated history |
@@ -190,10 +194,13 @@ Content-Type: application/json
 | **Assignments**| `PUT` | `/api/assignments/{id}/resolve` | `AGENT` | `Bearer {{agentToken}}` | Agent marks ticket resolved (`IN_PROGRESS` → `RESOLVED`) |
 | **Assignments**| `POST`| `/api/assignments` | Internal | `X-Internal-Token` | Auto-assign complaint to department agent |
 | **Assignments**| `POST`| `/api/assignments/{id}/escalate`| Internal | `X-Internal-Token` | Re-assign escalated ticket to different agent |
+| **Assignments**| `DELETE`| `/api/assignments/{complaintId}/cancel`| Internal | `X-Internal-Token` | Close active assignment when complaint is cancelled |
 | **Notifications**| `GET`| `/api/notifications/my` | Any Authenticated | `Bearer {{token}}` | List in-app notifications for authenticated user |
 | **Notifications**| `GET`| `/api/notifications/user/{userId}`| User / Internal | `Bearer {{token}}` | List notifications by user ID |
 | **Notifications**| `PUT`| `/api/notifications/{id}/read` | Any Authenticated | `Bearer {{token}}` | Mark single notification as read |
 | **Notifications**| `PUT`| `/api/notifications/my/read-all`| Any Authenticated | `Bearer {{token}}` | Mark all notifications as read for current user |
+| **Notifications**| `DELETE`| `/api/notifications/{id}` | Any Authenticated | `Bearer {{token}}` | Dismiss / delete single notification (owner only) |
+| **Notifications**| `DELETE`| `/api/notifications/my/all` | Any Authenticated | `Bearer {{token}}` | Bulk clear all notifications for logged-in user |
 | **Notifications**| `POST`| `/api/notifications` | Internal | `X-Internal-Token` | Create notification event row |
 
 ---
@@ -395,7 +402,27 @@ Authorization: Bearer {{customerToken}}
 
 ---
 
-### 8.9 Customer Escalation (Optional Flow)
+### 8.9 Customer Re-opens Complaint (Dispute Resolution)
+
+If a customer finds the issue was not actually resolved or re-occurs, they can dispute and reopen a `RESOLVED` or `CLOSED` complaint:
+
+```http
+POST {{baseUrl}}/api/complaints/{{complaintId}}/reopen
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "reason": "The billing deduction was not credited back to my bank account."
+}
+```
+
+- **Expected:** `200 OK`.
+- **Status Change:** Status transitions to **`ESCALATED`**, `escalationCount` increments, and `assignmentService` automatically re-assigns the complaint to a different agent for re-investigation.
+- **Audit:** Re-open reason is recorded in `resolutionNotes`, and the customer receives an in-app notification confirming the re-opening.
+
+---
+
+### 8.10 Customer Escalation (Optional Flow)
 
 If an open/assigned complaint is taking too long, the customer can manually escalate:
 
@@ -463,6 +490,83 @@ PUT {{baseUrl}}/api/notifications/my/read-all
 Authorization: Bearer {{customerToken}}
 ```
 
+---
+
+### 8.11 Customer Submits CSAT Feedback
+
+After a complaint is marked `CLOSED`, the customer can submit satisfaction feedback (1 to 5 rating, with optional comment):
+
+```http
+POST {{baseUrl}}/api/complaints/{{complaintId}}/feedback
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "rating": 5,
+  "comments": "Issue was resolved quickly by the agent. Excellent service!"
+}
+```
+
+- **Expected:** `201 Created`.
+- **Validation:** Rating must be between 1 and 5 (`@Min(1) @Max(5)`). Ratings outside this range return `400 Bad Request`.
+- **Duplicate Protection:** Each complaint can only receive one feedback record (returns `400 Bad Request` if submitted again).
+- **Quality Alert:** If rating is 1 or 2, the system automatically triggers a notification flagging the complaint for supervisor quality review.
+
+---
+
+### 8.12 View CSAT Feedback
+
+View feedback for a specific complaint:
+
+```http
+GET {{baseUrl}}/api/complaints/{{complaintId}}/feedback
+Authorization: Bearer {{customerToken}}
+```
+
+- **Expected:** `200 OK` returning the feedback object (`feedbackId`, `complaintId`, `rating`, `comments`, `submittedAt`).
+- > 🔒 **RBAC:** Customers can only view feedback for their own complaints (`403 Forbidden` if querying another user's complaint). Agents and Supervisors can view feedback on any complaint.
+
+---
+
+### 8.13 Customer Cancels Complaint (DELETE)
+
+A customer can cancel their own complaint if it is still in `OPEN` or `ASSIGNED` status:
+
+```http
+DELETE {{baseUrl}}/api/complaints/{{complaintId}}
+Authorization: Bearer {{customerToken}}
+```
+
+- **Expected:** `204 No Content`.
+- **Status Change:** Complaint status transitions to `CANCELLED`.
+- **Inter-service Cleanup:** Automatically calls `assignmentService` via Feign (`DELETE /api/assignments/{complaintId}/cancel`) to close the active assignment and alerts the customer via notification.
+- *(Note: Complaints in `IN_PROGRESS`, `RESOLVED`, or `CLOSED` cannot be cancelled and return `400 Bad Request`)*.
+
+---
+
+### 8.14 Delete Notifications (DELETE)
+
+Dismiss a single notification:
+
+```http
+DELETE {{baseUrl}}/api/notifications/{{notificationId}}
+Authorization: Bearer {{customerToken}}
+```
+
+- **Expected:** `204 No Content`.
+- > 🔒 **Ownership Check:** Users can only delete their own notifications (`403 Forbidden` if deleting another user's notification).
+
+Bulk clear all notifications:
+
+```http
+DELETE {{baseUrl}}/api/notifications/my/all
+Authorization: Bearer {{customerToken}}
+```
+
+- **Expected:** `204 No Content`. All notifications for the authenticated user are removed.
+
+---
+
 ## 9. Internal endpoint inventory
 
 These routes are used only for service-to-service communication. They require the exact
@@ -473,6 +577,7 @@ as a customer or agent. They are listed for architecture review and controlled d
 |---|---|---|---|
 | `POST` | `/api/assignments` | Complaint Service | Creates an automatic assignment |
 | `POST` | `/api/assignments/{complaintId}/escalate` | Complaint Service | Reassigns an escalated complaint |
+| `DELETE` | `/api/assignments/{complaintId}/cancel` | Complaint Service | Closes active assignment when complaint is cancelled |
 | `PUT` | `/api/complaints/{id}/status?status=ASSIGNED` | Assignment Service | Updates complaint lifecycle status |
 | `POST` | `/api/notifications` | Complaint or Assignment Service | Persists a notification |
 

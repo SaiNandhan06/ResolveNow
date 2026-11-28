@@ -30,16 +30,28 @@ Each persistence service uses its own PostgreSQL database:
 ## Lifecycle
 
 ```text
-OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED
-                         |
-                         +-> ESCALATED -> ASSIGNED
+  OPEN ──▶ ASSIGNED ──▶ IN_PROGRESS ──▶ RESOLVED ──▶ CLOSED ──▶ [FEEDBACK]
+    │          │                              │          │
+    │          │                              └────┬─────┘
+    │          │                                   │ (reopen)
+    │          │                                   ▼
+    │          └─────────────────────────────▶ ESCALATED ──▶ ASSIGNED
+    │
+    ▼ (cancel)
+CANCELLED
 ```
 
-- Assigned agents use `PUT /api/assignments/{assignmentId}/accept`.
-- Assigned agents use `PUT /api/assignments/{assignmentId}/resolve`.
-- Customers use `POST /api/complaints/{id}/close` after resolution.
-- Customers can escalate with `PUT /api/complaints/{id}/escalate`.
-- The SLA scheduler escalates overdue active complaints automatically.
+- **Customer Complaint Submission:** `POST /api/complaints` creates ticket with status `OPEN` and SLA deadline.
+- **Auto-Assignment:** Feign triggers `assignmentService`, setting status to `ASSIGNED`.
+- **Customer Cancellation:** Customers can cancel an `OPEN` or `ASSIGNED` complaint using `DELETE /api/complaints/{id}`, which marks the ticket `CANCELLED` and closes the active assignment.
+- **Agent Acceptance:** Assigned agents use `PUT /api/assignments/{assignmentId}/accept` (`ASSIGNED` → `IN_PROGRESS`).
+- **Agent Resolution:** Assigned agents use `PUT /api/assignments/{assignmentId}/resolve` (`IN_PROGRESS` → `RESOLVED`).
+- **Customer Closure:** Customers use `POST /api/complaints/{id}/close` after resolution (`RESOLVED` → `CLOSED`).
+- **Customer Re-open (Dispute):** If an issue persists, customers can dispute and reopen a `RESOLVED` or `CLOSED` complaint using `POST /api/complaints/{id}/reopen`, resetting status to `ESCALATED` and re-assigning to a new agent.
+- **CSAT Feedback:** After closure, customers rate resolution quality (1–5) and leave comments using `POST /api/complaints/{id}/feedback`. Ratings of 1 or 2 trigger an automated supervisor alert.
+- **Manual Escalation:** Customers can manually escalate an active complaint with `PUT /api/complaints/{id}/escalate`.
+- **SLA Auto-Escalation:** The background SLA scheduler escalates overdue active complaints automatically.
+- **Notification Management:** Users view (`GET /api/notifications/my`), mark read (`PUT /api/notifications/{id}/read`), dismiss individually (`DELETE /api/notifications/{id}`), or clear all (`DELETE /api/notifications/my/all`).
 
 ## Security boundaries
 

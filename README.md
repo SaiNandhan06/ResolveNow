@@ -28,12 +28,18 @@ Services communicate synchronously with OpenFeign. Each business service owns it
 ## Complaint lifecycle
 
 ```text
-OPEN -> ASSIGNED -> IN_PROGRESS -> RESOLVED -> CLOSED
-                         |
-                         +-> ESCALATED -> ASSIGNED
+  OPEN ──▶ ASSIGNED ──▶ IN_PROGRESS ──▶ RESOLVED ──▶ CLOSED ──▶ [FEEDBACK]
+    │          │                              │          │
+    │          │                              └────┬─────┘
+    │          │                                   │ (reopen)
+    │          │                                   ▼
+    │          └─────────────────────────────▶ ESCALATED ──▶ ASSIGNED
+    │
+    ▼ (cancel)
+CANCELLED
 ```
 
-Customers create, view, escalate, and close their own complaints. Agents can view their queue, accept, and resolve only their assignments. Internal Feign callbacks require `X-Internal-Token`.
+Customers create, view, escalate, dispute/reopen, close, cancel, and submit CSAT feedback on their complaints. Agents can view their queue, accept, and resolve only their assignments. Users can view, mark read, dismiss, and bulk-clear notifications. Internal Feign callbacks require `X-Internal-Token`.
 
 ## Local setup
 

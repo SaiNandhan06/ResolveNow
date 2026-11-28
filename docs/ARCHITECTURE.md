@@ -75,13 +75,30 @@ CREATE TABLE refresh_tokens (
 ### `complaintdb`
 ```sql
 CREATE TABLE complaint (
-    complaint_id BIGSERIAL PRIMARY KEY,
+    complaint_id     BIGSERIAL PRIMARY KEY,
+    user_id          BIGINT NOT NULL,
+    title            VARCHAR(150) NOT NULL,
+    description      TEXT NOT NULL,
+    category         VARCHAR(50),
+    priority         VARCHAR(20) DEFAULT 'MEDIUM',
+    status           VARCHAR(20) DEFAULT 'OPEN',
+    sla_due_at       TIMESTAMP,
+    escalation_count INT DEFAULT 0,
+    created_at       TIMESTAMP DEFAULT now(),
+    updated_at       TIMESTAMP,
+    resolution_notes TEXT,
+    resolved_by      BIGINT,
+    resolved_at      TIMESTAMP,
+    closed_at        TIMESTAMP
+);
+
+CREATE TABLE complaint_feedback (
+    feedback_id  BIGSERIAL PRIMARY KEY,
+    complaint_id BIGINT UNIQUE NOT NULL,
     user_id      BIGINT NOT NULL,
-    title        VARCHAR(150) NOT NULL,
-    description  TEXT NOT NULL,
-    category     VARCHAR(50),
-    status       VARCHAR(20) DEFAULT 'OPEN',
-    created_at   TIMESTAMP DEFAULT now()
+    rating       INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comments     TEXT,
+    submitted_at TIMESTAMP DEFAULT now()
 );
 ```
 
@@ -128,10 +145,3 @@ No cross-service foreign keys — services reference each other only by ID, reso
   missing records, downstream failures, and unexpected errors.
 - Feign fallbacks log downstream failures. Durable retries/outbox reconciliation remain future work.
 - Gateway rate limiting and distributed tracing remain future improvements.
-
-
-user:
-eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIzMCIsInJvbGUiOiJDVVNUT01FUiIsImRlcGFydG1lbnQiOiIiLCJpYXQiOjE3OTU4NzEzMzEsImV4cCI6MTc5NTk1NzczMX0.Ks2dpJazyXw2qy8DVUvkQphC3mPmXfnzL3hyDFT78WztH6fWLSvl--6OZYFyvaAR
-
-agent:
-eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIzIiwicm9sZSI6IkFHRU5UIiwiZGVwYXJ0bWVudCI6IkJJTExJTkciLCJpYXQiOjE3OTU4NzM0OTEsImV4cCI6MTc5NTk1OTg5MX0.M04JLVhKHWP-3MrsoIlA457CF22W_WjT5vwTrP8Yazki3pLshGe4FDf12wOTVBzb

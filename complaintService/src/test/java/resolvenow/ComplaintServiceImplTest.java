@@ -67,4 +67,44 @@ class ComplaintServiceImplTest {
         assertThrows(org.springframework.web.server.ResponseStatusException.class,
                 () -> service.getComplaintForUser(1L, 11L));
     }
+
+    @Test
+    void reopensResolvedComplaintAndTriggersEscalation() {
+        Complaint complaint = Complaint.builder()
+                .complaintId(1L)
+                .userId(10L)
+                .status("RESOLVED")
+                .escalationCount(0)
+                .build();
+        when(complaintRepository.findById(1L)).thenReturn(Optional.of(complaint));
+        when(complaintRepository.save(any(Complaint.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var response = service.reopen(1L, 10L, "Still having issues");
+
+        assertEquals("ESCALATED", response.getStatus());
+        assertEquals(1, response.getEscalationCount());
+        assertTrue(complaint.getResolutionNotes().contains("Still having issues"));
+        verify(escalationClient).escalate(eq(1L), any());
+        verify(notificationClient).create(any());
+    }
+
+    @Test
+    void rejectsReopenFromNonOwner() {
+        Complaint complaint = Complaint.builder().complaintId(1L).userId(10L).status("RESOLVED").build();
+        when(complaintRepository.findById(1L)).thenReturn(Optional.of(complaint));
+
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.reopen(1L, 99L, "Reason"));
+        verifyNoInteractions(escalationClient);
+    }
+
+    @Test
+    void rejectsReopenIfStatusNotResolvedOrClosed() {
+        Complaint complaint = Complaint.builder().complaintId(1L).userId(10L).status("OPEN").build();
+        when(complaintRepository.findById(1L)).thenReturn(Optional.of(complaint));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.reopen(1L, 10L, "Reason"));
+        verifyNoInteractions(escalationClient);
+    }
 }
