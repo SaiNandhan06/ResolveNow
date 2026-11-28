@@ -101,6 +101,21 @@ public class AssignmentController {
 
     record EscalateRequest(Long requestedByUserId) {}
 
+    // ── Internal — complaint cancellation ─────────────────────────────────────
+
+    /**
+     * Called by complaintService via Feign when a customer cancels a complaint.
+     * Closes the active assignment for that complaint.
+     */
+    @DeleteMapping("/{complaintId}/cancel")
+    public ResponseEntity<Void> cancelAssignment(
+            @PathVariable Long complaintId,
+            @RequestHeader(value = "X-Internal-Token", required = false) String token) {
+        requireInternal(token);
+        assignmentService.cancelByComplaintId(complaintId);
+        return ResponseEntity.noContent().build();
+    }
+
     private void requireInternal(String token) {
         if (!internalToken.equals(token)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Internal endpoint");

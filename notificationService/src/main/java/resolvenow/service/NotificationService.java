@@ -8,4 +8,8 @@ public interface NotificationService {
     List<Notification> getByUser(Long userId);
     void markRead(Long notificationId, Long userId);
     void markAllRead(Long userId);
+    /** Delete a single notification — only allowed for the owner */
+    void deleteById(Long notificationId, Long userId);
+    /** Delete all notifications for the calling user */
+    void deleteAllByUser(Long userId);
 }

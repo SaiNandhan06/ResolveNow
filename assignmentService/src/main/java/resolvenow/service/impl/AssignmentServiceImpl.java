@@ -231,4 +231,22 @@ public class AssignmentServiceImpl implements AssignmentService {
                     " does not belong to agent " + agentId);
         }
     }
+
+    // ── Complaint cancellation ────────────────────────────────────────────────
+
+    @Override
+    public void cancelByComplaintId(Long complaintId) {
+        // Find the latest active assignment for this complaint and mark it CLOSED
+        assignmentRepository.findTopByComplaintIdOrderByAssignedAtDesc(complaintId)
+                .ifPresent(assignment -> {
+                    if ("ASSIGNED".equals(assignment.getStatus()) ||
+                            "IN_PROGRESS".equals(assignment.getStatus())) {
+                        assignment.setStatus("CLOSED");
+                        assignment.setClosedAt(java.time.LocalDateTime.now());
+                        assignmentRepository.save(assignment);
+                        log.info("Assignment #{} closed due to complaint #{} cancellation",
+                                assignment.getAssignmentId(), complaintId);
+                    }
+                });
+    }
 }

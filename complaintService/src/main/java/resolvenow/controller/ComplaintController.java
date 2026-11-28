@@ -9,7 +9,10 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import resolvenow.dto.ComplaintRequest;
 import resolvenow.dto.ComplaintResponse;
+import resolvenow.dto.FeedbackRequest;
+import resolvenow.dto.FeedbackResponse;
 import resolvenow.service.ComplaintService;
+import resolvenow.service.FeedbackService;
 
 import java.util.List;
 
@@ -19,6 +22,7 @@ import java.util.List;
 public class ComplaintController {
 
     private final ComplaintService complaintService;
+    private final FeedbackService feedbackService;
 
     @Value("${internal.service.token}")
     private String internalToken;
@@ -89,5 +93,50 @@ public class ComplaintController {
         if (!expected.equals(actual)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Role is not allowed");
         }
+    }
+
+    // ── Feedback (CSAT) endpoints ─────────────────────────────────────────────
+
+    /**
+     * Customer submits CSAT feedback (1–5 rating + optional comment)
+     * after their complaint is CLOSED.
+     */
+    @PostMapping("/{id}/feedback")
+    public ResponseEntity<FeedbackResponse> submitFeedback(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role,
+            @Valid @RequestBody FeedbackRequest request) {
+        requireRole(role, "CUSTOMER");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(feedbackService.submitFeedback(id, userId, request));
+    }
+
+    /**
+     * View the feedback record for a specific complaint.
+     * Customers can only view their own. Agents/Supervisors/Admin can view any.
+     */
+    @GetMapping("/{id}/feedback")
+    public ResponseEntity<FeedbackResponse> getFeedback(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        return ResponseEntity.ok(feedbackService.getFeedback(id, userId, role));
+    }
+
+    // ── Complaint cancellation (DELETE) ───────────────────────────────────────
+
+    /**
+     * Customer cancels their own complaint while it is still OPEN or ASSIGNED.
+     * Sets status to CANCELLED and notifies the customer via notification service.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancel(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestHeader("X-User-Role") String role) {
+        requireRole(role, "CUSTOMER");
+        feedbackService.cancelComplaint(id, userId);
+        return ResponseEntity.noContent().build();
     }
 }

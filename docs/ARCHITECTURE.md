@@ -128,3 +128,10 @@ No cross-service foreign keys — services reference each other only by ID, reso
   missing records, downstream failures, and unexpected errors.
 - Feign fallbacks log downstream failures. Durable retries/outbox reconciliation remain future work.
 - Gateway rate limiting and distributed tracing remain future improvements.
+
+
+user:
+eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIzMCIsInJvbGUiOiJDVVNUT01FUiIsImRlcGFydG1lbnQiOiIiLCJpYXQiOjE3OTU4NzEzMzEsImV4cCI6MTc5NTk1NzczMX0.Ks2dpJazyXw2qy8DVUvkQphC3mPmXfnzL3hyDFT78WztH6fWLSvl--6OZYFyvaAR
+
+agent:
+eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiIzIiwicm9sZSI6IkFHRU5UIiwiZGVwYXJ0bWVudCI6IkJJTExJTkciLCJpYXQiOjE3OTU4NzM0OTEsImV4cCI6MTc5NTk1OTg5MX0.M04JLVhKHWP-3MrsoIlA457CF22W_WjT5vwTrP8Yazki3pLshGe4FDf12wOTVBzb

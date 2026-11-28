@@ -70,6 +70,25 @@ public class NotificationController {
         return ResponseEntity.ok().build();
     }
 
+    // ── Notification deletion (DELETE) ────────────────────────────────────────
+
+    /** User dismisses (deletes) a single notification — only their own */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteOne(
+            @PathVariable Long id,
+            @RequestHeader("X-User-Id") Long userId) {
+        notificationService.deleteById(id, userId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** User clears all their notifications */
+    @DeleteMapping("/my/all")
+    public ResponseEntity<Void> deleteAll(
+            @RequestHeader("X-User-Id") Long userId) {
+        notificationService.deleteAllByUser(userId);
+        return ResponseEntity.noContent().build();
+    }
+
     public record NotificationCreateRequest(Long userId, Long complaintId, String message) {}
 
     private void requireInternal(String token) {
