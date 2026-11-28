@@ -2,6 +2,28 @@
 
 ResolveNow is a Spring Boot microservices service-desk platform. Customers create complaints, the system routes them to the least-loaded enabled agent, tracks lifecycle status, escalates SLA breaches, and stores notifications.
 
+## 🌐 Live Deployment
+
+| Resource | URL |
+|---|---|
+| **API Gateway (Public)** | https://eighty-swans-matter.loca.lt |
+| **GitHub Repository** | https://github.com/SaiNandhan06/ResolveNow |
+| **Eureka Dashboard (local)** | http://localhost:9000 |
+
+> **Note:** The tunnel URL requires clicking "Continue" on first visit. All API calls go through the API Gateway — authenticate first via `POST /api/auth/login`.
+
+## 🐳 Docker Deployment (Local)
+
+```bash
+# 1. Build all services
+mvnw.cmd clean package -DskipTests
+
+# 2. Start all containers
+docker compose up --build
+```
+
+All 8 containers start automatically: PostgreSQL, Eureka, API Gateway, Auth, Complaint (×2), Assignment, Notification.
+
 ## Architecture
 
 ```text
