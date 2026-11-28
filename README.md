@@ -6,7 +6,7 @@ ResolveNow is a Spring Boot microservices service-desk platform. Customers creat
 
 | Resource | URL |
 |---|---|
-| **API Gateway (Public)** | https://eighty-swans-matter.loca.lt |
+| **API Gateway (Public)** | https://bumpy-books-leave.loca.lt |
 | **GitHub Repository** | https://github.com/SaiNandhan06/ResolveNow |
 | **Eureka Dashboard (local)** | http://localhost:9000 |
 
