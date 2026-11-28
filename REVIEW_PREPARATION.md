@@ -184,19 +184,39 @@ PUT /api/assignments/{assignmentId}/resolve
 
 Expected transitions: `ASSIGNED -> IN_PROGRESS -> RESOLVED`.
 
-### Customer close
+### Customer close & CSAT feedback
 
 `POST /api/complaints/{complaintId}/close` with the customer token.
-
 Expected: complaint status `CLOSED`.
 
-### Notifications
+Once closed, customer submits CSAT feedback:
+`POST /api/complaints/{complaintId}/feedback`
+```json
+{
+  "rating": 5,
+  "comments": "Agent resolved my issue promptly and professionally."
+}
+```
+Expected: `200 OK` returning `FeedbackResponse` with persisted rating and agent feedback.
 
-`GET /api/notifications/my` with the customer token.
+### Dispute/Reopen & Cancellation (Edge Cases)
 
-Expected messages include assignment, work-started, resolved, or closed lifecycle notifications.
+* **Dispute / Reopen a closed ticket:**  
+  `POST /api/complaints/{complaintId}/reopen`
+  ```json
+  { "reason": "Issue resurfaced after 2 hours" }
+  ```
+  Expected: Complaint status moves to `REOPENED` / `ESCALATED` and triggers reassignment.
+* **Customer cancellation:**  
+  `POST /api/complaints/{complaintId}/cancel`
+  Expected: Complaint moves to `CANCELLED` and downstream assignments are terminated.
 
-`PUT /api/notifications/{notificationId}/read` marks one notification read.
+### Notifications & Cleanup
+
+* `GET /api/notifications/my`: view full lifecycle notifications.
+* `PUT /api/notifications/{id}/read`: mark single notification read.
+* `DELETE /api/notifications/{id}`: dismiss single notification.
+* `DELETE /api/notifications/my/clear-all`: bulk purge read notifications.
 
 ## 8. Error and security checks to demonstrate
 

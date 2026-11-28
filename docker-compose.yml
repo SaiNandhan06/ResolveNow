@@ -5,7 +5,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - postgres-data-v18:/var/lib/postgresql
       - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
@@ -20,6 +20,7 @@ services:
     build: ./authService
     image: resolvenow-authservice
     environment:
+      INSTANCE_IP: authService
       DB_PASSWORD: password
       DB_HOST: postgres
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting}
@@ -33,6 +34,7 @@ services:
     build: ./complaintService
     image: resolvenow-complaintservice
     environment:
+      INSTANCE_IP: complaintService
       DB_PASSWORD: password
       DB_HOST: postgres
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting}
@@ -47,6 +49,7 @@ services:
     image: resolvenow-complaintservice2
     environment:
       SERVER_PORT: 8085
+      INSTANCE_IP: complaintService2
       DB_PASSWORD: password
       DB_HOST: postgres
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET before starting}
@@ -60,6 +63,7 @@ services:
     build: ./assignmentService
     image: resolvenow-assignmentservice
     environment:
+      INSTANCE_IP: assignmentService
       DB_PASSWORD: password
       DB_HOST: postgres
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN before starting}
@@ -72,6 +76,7 @@ services:
     build: ./notificationService
     image: resolvenow-notificationservice
     environment:
+      INSTANCE_IP: notificationService
       DB_PASSWORD: password
       DB_HOST: postgres
       INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?Set INTERNAL_SERVICE_TOKEN before starting}

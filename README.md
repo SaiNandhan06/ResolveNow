@@ -82,6 +82,8 @@ docker compose up --build
 - [PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md) - conventions and continuation notes
 - [ResolveNowTesting.md](docs/ResolveNowTesting.md) - API walkthrough
 - [MANUAL_TESTING_GUIDE.md](docs/MANUAL_TESTING_GUIDE.md) - clone, Eclipse, Docker, environment, and complete manual test procedure
+- [PUBLIC_TUNNEL_AND_NGINX_DEPLOYMENT_GUIDE.md](docs/PUBLIC_TUNNEL_AND_NGINX_DEPLOYMENT_GUIDE.md) - Public ingress via ngrok, Cloudflare Tunnel, and Nginx reverse proxy
+- [AWS_TERRAFORM_DEPLOYMENT_GUIDE.md](docs/AWS_TERRAFORM_DEPLOYMENT_GUIDE.md) - AWS EC2 manual setup, Terraform IaC automated deployment, and live public URL generation
 
 ## Testing
 
