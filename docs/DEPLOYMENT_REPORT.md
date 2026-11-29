@@ -7,7 +7,7 @@
 | **Project Name** | ResolveNow |
 | **Type** | Spring Boot Microservices (SOA) |
 | **GitHub** | https://github.com/SaiNandhan06/ResolveNow |
-| **Live API URL** | https://bumpy-books-leave.loca.lt *(changes on restart — see Section 4)* |
+| **Live API URL** | https://cool-friends-crash.loca.lt *(changes on restart — see Section 4)* |
 | **Deployment Method** | Docker Compose (local) + LocalTunnel (public access) |
 | **IaC** | Terraform files in `/terraform` folder (AWS EC2) |
 
